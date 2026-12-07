@@ -1,0 +1,39 @@
+{
+  "name": "remote-ai-agent-control-center",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Local-first control plane for managed AI coding agents.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "packageManager": "npm@11.17.0",
+  "scripts": {
+    "build": "tsc --build apps/server packages/contracts packages/core packages/adapter-opencode packages/integration-omniroute packages/platform-windows --pretty false && npm run build --workspace @agent-control-center/web",
+    "build:clean": "tsc --build --clean",
+    "check:boundaries": "node tools/check-boundaries.mjs",
+    "demo": "node tools/demo/server.mjs",
+    "demo:test": "node --test --test-timeout=15000 tools/demo/server.test.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings 0",
+    "start:manual": "npm run build && npm run start:manual --workspace @agent-control-center/server",
+    "quality": "npm run format:check && npm run check:boundaries && npm run lint && npm run build && npm run typecheck && npm test",
+    "test": "vitest run",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc --project tsconfig.tests.json --noEmit --pretty false"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.13.6",
+    "eslint": "10.15.0",
+    "prettier": "3.9.8",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.0.5"
+  }
+}

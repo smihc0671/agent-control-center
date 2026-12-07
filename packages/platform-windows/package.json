@@ -1,0 +1,22 @@
+{
+  "name": "@agent-control-center/platform-windows",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Windows process, path, metrics, and secure-storage services.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json --pretty false",
+    "typecheck": "tsc --project tsconfig.json --noEmit --pretty false"
+  },
+  "dependencies": {
+    "koffi": "3.3.1"
+  }
+}

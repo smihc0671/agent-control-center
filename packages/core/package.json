@@ -1,0 +1,22 @@
+{
+  "name": "@agent-control-center/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Agent-independent domain and application services.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json --pretty false",
+    "typecheck": "tsc --project tsconfig.json --noEmit --pretty false"
+  },
+  "dependencies": {
+    "@agent-control-center/contracts": "0.0.0"
+  }
+}

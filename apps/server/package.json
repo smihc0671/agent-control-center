@@ -1,0 +1,22 @@
+{
+  "name": "@agent-control-center/server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Control server composition root and HTTP application.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --project tsconfig.json --pretty false",
+    "start:manual": "node dist/index.js --manual",
+    "start:unattended": "node dist/index.js",
+    "typecheck": "tsc --project tsconfig.json --noEmit --pretty false"
+  },
+  "dependencies": {
+    "@agent-control-center/contracts": "0.0.0",
+    "@agent-control-center/core": "0.0.0",
+    "@agent-control-center/adapter-opencode": "0.0.0",
+    "@agent-control-center/platform-windows": "0.0.0",
+    "@agent-control-center/integration-omniroute": "0.0.0",
+    "@node-rs/argon2": "2.2.1",
+    "fastify": "5.12.7"
+  }
+}

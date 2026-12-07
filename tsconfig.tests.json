@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "jsx": "react-jsx",
+    "lib": ["ES2024", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "types": ["node", "vitest"]
+  },
+  "include": [
+    "apps/*/test/**/*.ts",
+    "apps/*/test/**/*.tsx",
+    "packages/*/test/**/*.ts",
+    "tests/**/*.ts",
+    "tools/**/*.d.mts"
+  ]
+}

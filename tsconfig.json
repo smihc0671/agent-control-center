@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM"],
+    "noEmit": true,
+    "types": ["node", "vitest"]
+  },
+  "files": [],
+  "references": [
+    { "path": "./apps/server" },
+    { "path": "./apps/web" },
+    { "path": "./packages/contracts" },
+    { "path": "./packages/core" },
+    { "path": "./packages/adapter-opencode" },
+    { "path": "./packages/integration-omniroute" },
+    { "path": "./packages/platform-windows" }
+  ],
+  "include": ["tests/**/*.ts"]
+}

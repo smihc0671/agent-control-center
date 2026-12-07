@@ -1,0 +1,127 @@
+# Dependencies and package-manager state
+node_modules/
+.npm/
+.pnpm-store/
+.yarn/
+
+# Environment and local configuration
+.env
+.env.*
+!.env.example
+*.local
+config/local.*
+config/*.local.*
+local-config/
+
+# Credentials, keys, tokens, and certificates
+credentials/
+secrets/
+*.key
+*.pem
+*.pfx
+*.p12
+*.jks
+*.keystore
+*.token
+*.credentials
+*.dpapi
+auth.json
+/Backup-*/
+/RollbackEvidence/
+
+# Application data and databases
+data/
+local-data/
+AgentControlCenterData/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3
+
+# Logs and captures
+logs/
+*.log
+*.log.*
+*.har
+*.pcap
+*.pcapng
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Sensitive/raw compatibility artifacts
+spikes/**/raw/
+spikes/**/private/
+spikes/**/.secrets/
+spikes/**/*.secret.*
+spikes/**/*.raw.json
+spikes/**/*.raw.ndjson
+spikes/**/captures/
+compatibility-secrets/
+
+# Build, test, and generated output
+dist/
+build/
+out/
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+*.tsbuildinfo
+
+# Temporary and cache files
+tmp/
+temp/
+.tmp/
+.temp/
+.cache/
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+
+# Process crash artifacts
+/core
+core.*
+*.dmp
+*.mdmp
+
+# Editor and OS state
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Publication and browser evaluation state
+*.docx
+*.sddl
+*.acl
+raw-captures/
+browser-profile/
+private-provenance/
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite-journal
+*.sqlite3-journal
+*.db-journal
+/publication-private/
+/portfolio-staging/
+/private-evidence/
+/operational-evidence/
+/deployment-local/
+/docs/authorizations/
+/screenshots/raw/
+/docs/DEPLOYMENT_*.md
+/docs/PUBLICATION_*.md
+/docs/RELEASE_*VERIFICATION*.md
+/docs/*_RESULT.md
+/docs/*_PROPOSAL.md
+*.private.json
+*.private.md
