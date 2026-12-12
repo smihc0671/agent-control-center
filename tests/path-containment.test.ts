@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdir, rename, rm } from 'node:fs/promises';
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
@@ -80,6 +80,28 @@ describe('Windows path containment', () => {
       else process.env['SystemRoot'] = originalSystemRoot;
     }
   });
+
+  it('ignores inherited modules that shadow the built-in identity-helper commands', async () => {
+    const originalModules = process.env['PSModulePath'];
+    const modules = path.join(root, 'untrusted-modules');
+    const utility = path.join(modules, 'Microsoft.PowerShell.Utility');
+    await mkdir(utility, { recursive: true });
+    await writeFile(
+      path.join(utility, 'Microsoft.PowerShell.Utility.psd1'),
+      "@{ RootModule = 'shadow.psm1'; ModuleVersion = '1.0.0'; FunctionsToExport = @('Add-Type') }",
+    );
+    await writeFile(
+      path.join(utility, 'shadow.psm1'),
+      "function Add-Type { throw 'untrusted_module_loaded' }; Export-ModuleMember -Function Add-Type",
+    );
+    process.env['PSModulePath'] = modules;
+    try {
+      await expect(authorizeExistingPath(root, child)).resolves.toBeDefined();
+    } finally {
+      if (originalModules === undefined) delete process.env['PSModulePath'];
+      else process.env['PSModulePath'] = originalModules;
+    }
+  }, 30_000);
 
   it('rejects sibling-prefix, traversal, UNC, and device paths', async () => {
     await expect(authorizeExistingPath(root, sibling)).rejects.toThrow(/outside/u);

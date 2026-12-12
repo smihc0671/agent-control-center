@@ -131,10 +131,24 @@ async function inspectRaw(input: string) {
     throw identityHelperError(error);
   }
   try {
+    const helperEnvironment = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'PSMODULEPATH'),
+    );
+    // Windows environment names are case-insensitive. Remove every spelling
+    // before setting one value so an inherited variant cannot take precedence.
+    helperEnvironment['PSModulePath'] = path.win32.join(path.win32.dirname(executable), 'Modules');
     const { stdout } = await execFileAsync(
       executable,
       ['-NoProfile', '-NonInteractive', '-File', script, '-LiteralPath', input],
-      { encoding: 'utf8', timeout: 10_000, windowsHide: true, maxBuffer: 64 * 1024 },
+      {
+        encoding: 'utf8',
+        timeout: 10_000,
+        windowsHide: true,
+        maxBuffer: 64 * 1024,
+        // Only built-in Windows PowerShell modules are needed. Keep the trusted
+        // executable and deadline independent of third-party module discovery.
+        env: helperEnvironment,
+      },
     );
     const parts = stdout.trim().split('|');
     if (parts.length !== 5) throw new Error('Unexpected identity response.');

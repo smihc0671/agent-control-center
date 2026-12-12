@@ -134,9 +134,10 @@ all seven workspace boundaries, strict lint, build and typecheck passed;
 **760 tests passed / 7 opt-in skipped**, followed by **5 demo tests passed** and
 **0 dependency vulnerabilities**. No existing test assertion was changed.
 The five native-operation test files remain unexecuted locally and enabled in
-the full hosted-runner CI gate. Existing screenshots and application sources are
-byte-identical to the initial portfolio release; no browser/device acceptance
-was repeated for this CI repair.
+the full hosted-runner CI gate. Screenshots remain byte-identical to the initial
+portfolio release; application sources were also unchanged at that checkpoint.
+The hosted follow-up below constrains the native identity helper's module path.
+No browser/device acceptance was repeated for this CI repair.
 
 The first corrective hosted run passed formatting through typecheck, then exposed
 runner-only test prerequisites. CI now starts commands in Windows PowerShell 5.1
@@ -157,6 +158,19 @@ The hosted setup also aligns the conventional native-launcher Node executable
 with the checksum-identical setup-node 24.19.0 executable, so that composition
 fixture does not silently use the image's preinstalled Node 22. No Node binary is
 committed, no service is operated, and existing runner-directory ACLs are retained.
+
+The native path-identity helper uses only Windows PowerShell's built-in module
+directory, alongside its already trusted executable path. This avoids inherited
+PowerShell 7/third-party module discovery in a cold isolated profile and prevents
+module shadowing. The 10-second helper deadline and all path/alias checks remain
+unchanged. Case-insensitive environment-key variants are removed before the trusted
+module path is set, so an inherited spelling cannot override it on Windows.
+A native regression test supplies a shadow `Add-Type` module and checks
+that identity validation still uses the built-in command. Test workers are capped
+at two, matching the scoped local command, without excluding any hosted tests.
+After that follow-up, a new `core.autocrlf=true` checkout passed the full documented
+local sequence again: **761 passed / 7 opt-in skipped**, **5 demo tests passed**,
+and **0 audit vulnerabilities**, with the same five local native-file exclusions.
 
 Final deployed Windows lifecycle/task/profile behavior, real iPhone end-to-end
 controls, the ten-minute deployed idle budget and unattended activation remain
