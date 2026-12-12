@@ -1,5 +1,5 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer, type Socket } from 'node:net';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -443,9 +443,61 @@ describe.runIf(process.platform === 'win32')('owner-local Windows lifecycle', ()
         `Isolated manual startup (includes PowerShell compilation/client probe): ${String(duration)} ms`,
       );
     } catch (error) {
-      throw new Error(`${String(error)}; launcher: ${host.output()}`, { cause: error });
+      if (host.child.exitCode === null && host.child.signalCode === null) {
+        host.child.kill();
+        await exit(host.child);
+      }
+      const audit = await Promise.all(
+        (await readdir(logs))
+          .filter((name) => /^manual-backend-.*\.log$/u.test(name))
+          .map((name) => readFile(path.join(logs, name), 'utf8')),
+      );
+      // OwnedBackend intentionally does not inherit stdout/stderr. Diagnose a
+      // failed bootstrap with captured output, using only this same synthetic
+      // fixture and the production entrypoint's already-redacted diagnostics.
+      const diagnostic = await exec(
+        launcherNode,
+        [path.resolve('apps/server/dist/index.js'), '--manual'],
+        {
+          env: {
+            SystemRoot: process.env['SystemRoot'],
+            WINDIR: process.env['WINDIR'],
+            ComSpec: process.env['ComSpec'],
+            PATH: `${path.dirname(launcherNode)};${process.env['SystemRoot'] ?? 'C:\\Windows'}\\System32`,
+            NODE_ENV: 'production',
+            ACC_HOST: '127.0.0.1',
+            ACC_PORT: String(port),
+            ACC_DATA_DIR: data,
+            ACC_ISOLATED_TEST_ROOT: data,
+            ACC_OWNER_PASSWORD_FILE: password,
+            ACC_MANUAL_PROJECT_PATH: project,
+            ACC_PUBLIC_ORIGIN: 'https://acc-fixture.test.ts.net',
+            ACC_OPENCODE_EXECUTABLE: launcherNode,
+            ACC_OPENCODE_MODEL: 'acc-strong',
+            ACC_WEB_ROOT: path.resolve('apps/web/dist'),
+            USERPROFILE: data,
+            APPDATA: data,
+            LOCALAPPDATA: data,
+            TEMP: data,
+            TMP: data,
+          },
+          timeout: 10_000,
+          windowsHide: true,
+          maxBuffer: 64 * 1024,
+        },
+      ).then(
+        ({ stdout, stderr }) => stdout + stderr,
+        (reason: unknown) => {
+          const failure = reason as Error & { stdout?: string; stderr?: string };
+          return `${failure.message}; ${failure.stdout ?? ''}${failure.stderr ?? ''}`;
+        },
+      );
+      throw new Error(
+        `${String(error)}; launcher: ${host.output()}; fixture audit: ${audit.join('\n')}; bootstrap diagnostic: ${diagnostic}`,
+        { cause: error },
+      );
     } finally {
-      if (host.child.exitCode === null) {
+      if (host.child.exitCode === null && host.child.signalCode === null) {
         host.child.kill();
         await exit(host.child);
       }
