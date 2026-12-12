@@ -34,6 +34,7 @@ if (Test-Path -LiteralPath $root) { throw 'CI fixture workspace already exists.'
 New-AccPrivateDirectory $root $sid
 
 $source = Join-Path $root 'source'
+if ($source -ine $env:ACC_CI_WORKSPACE) { throw 'Configured CI working directory mismatch.' }
 git -c "safe.directory=$env:GITHUB_WORKSPACE" clone --no-local --no-hardlinks -- $env:GITHUB_WORKSPACE $source
 if ($LASTEXITCODE -ne 0) { throw 'CI fixture clone failed.' }
 
@@ -46,5 +47,4 @@ Assert-AccAcl $source $sid -Private
 $head = git -C $source rev-parse HEAD
 if ($LASTEXITCODE -ne 0 -or $head -cne $env:GITHUB_SHA) { throw 'CI fixture commit mismatch.' }
 
-[IO.File]::AppendAllText($env:GITHUB_ENV, "ACC_CI_WORKSPACE=$source`n", [Text.UTF8Encoding]::new($false))
 "Owner-private CI workspace prepared for commit $head"

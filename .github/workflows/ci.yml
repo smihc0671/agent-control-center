@@ -20,7 +20,7 @@ jobs:
         working-directory: ${{ env.ACC_CI_WORKSPACE }}
     env:
       CI: true
-      ACC_CI_WORKSPACE: ${{ github.workspace }}
+      ACC_CI_WORKSPACE: C:\acc-ci-${{ github.run_id }}-${{ github.run_attempt }}\source
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,10 +34,12 @@ jobs:
           cache: npm
 
       - name: Prepare owner-private disposable Windows workspace
+        working-directory: ${{ github.workspace }}
         run: .github/scripts/prepare-windows-workspace.ps1
 
       - name: Report checkout and toolchain
         run: |
+          if ((Get-Location).Path -ine $env:ACC_CI_WORKSPACE) { throw 'Unexpected CI working directory.' }
           git --version
           git config --show-origin --get core.autocrlf
           git ls-files --eol
