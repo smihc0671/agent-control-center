@@ -332,15 +332,16 @@ describe.runIf(process.platform === 'win32')('owner-local Windows lifecycle', ()
   it('starts and cleanly stops the real manual composition against disposable data without an agent', async () => {
     const directory = await mkdtemp(path.resolve('.tmp/manual-lifecycle-'));
     const data = path.join(directory, 'data');
+    const logs = path.join(data, 'logs', 'autostart');
     const project = path.join(directory, 'project');
     const password = path.join(directory, 'fixture-password.txt');
-    await mkdir(data);
+    await mkdir(logs, { recursive: true });
     await mkdir(project);
     await writeFile(password, 'isolated-fixture-password-1234');
     // Elevated hosted accounts can create files owned by Administrators. Set
     // the required owner only on these freshly created disposable fixture paths.
     await command(
-      `$sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value;foreach($p in @(${[directory, data, project, password].map(ps).join(',')})){$a=Get-Acl -LiteralPath $p;$a.SetOwner([Security.Principal.SecurityIdentifier]::new($sid));Set-Acl -LiteralPath $p -AclObject $a}`,
+      `$sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value;foreach($p in @(${[directory, data, path.dirname(logs), logs, project, password].map(ps).join(',')})){$a=Get-Acl -LiteralPath $p;$a.SetOwner([Security.Principal.SecurityIdentifier]::new($sid));Set-Acl -LiteralPath $p -AclObject $a}`,
     );
     const port = await availablePort();
     const started = Date.now();
