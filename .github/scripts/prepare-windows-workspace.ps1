@@ -10,7 +10,7 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
 # The standalone native launcher intentionally uses the conventional Node
 # installation. Align that disposable runner dependency with setup-node rather
 # than silently running the composition fixture under the image's older Node.
-$node = (Get-Command node.exe -CommandType Application).Source
+$node = (& node.exe -p 'process.execPath').Trim()
 if ((& $node --version) -cne 'v24.19.0') { throw 'Pinned CI Node runtime is unavailable.' }
 $nativeNode = Join-Path $env:ProgramFiles 'nodejs\node.exe'
 if ($node -ine $nativeNode) {
