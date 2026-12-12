@@ -2,6 +2,7 @@ import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer, type Socket } from 'node:net';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { DatabaseSync } from 'node:sqlite';
@@ -454,10 +455,24 @@ describe.runIf(process.platform === 'win32')('owner-local Windows lifecycle', ()
       );
       // OwnedBackend intentionally does not inherit stdout/stderr. Diagnose a
       // failed bootstrap with captured output, using only this same synthetic
-      // fixture and the production entrypoint's already-redacted diagnostics.
+      // fixture. Emit whitelisted error metadata, never messages or environment.
       const diagnostic = await exec(
         launcherNode,
-        [path.resolve('apps/server/dist/index.js'), '--manual'],
+        [
+          '--input-type=module',
+          '-e',
+          `import { runManualControlCenter } from ${JSON.stringify(pathToFileURL(path.resolve('apps/server/dist/manual/run-manual-control-center.js')).href)};
+const describe = (error, depth = 0) => error && depth < 4 ? {
+  name: error.name, code: error.code, classification: error.classification,
+  helper: error.helper, systemCode: error.systemCode, killed: error.killed,
+  frames: typeof error.stack === 'string' ? error.stack.split('\\n').filter(line => line.trimStart().startsWith('at ')).slice(0, 10) : [],
+  cause: describe(error.cause, depth + 1),
+} : undefined;
+runManualControlCenter().catch(error => {
+  process.stderr.write(JSON.stringify(describe(error)) + '\\n');
+  process.exitCode = 1;
+});`,
+        ],
         {
           env: {
             SystemRoot: process.env['SystemRoot'],
