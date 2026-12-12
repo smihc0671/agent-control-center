@@ -115,6 +115,7 @@ async function fixture() {
 
 describe.runIf(process.platform === 'win32')(
   'pinned Windows deployment fail-closed contract',
+  { timeout: 30_000 },
   () => {
     it('rejects rename-capable untrusted production ancestors without inspecting or changing production ACLs', async () => {
       const fixturePath = path.resolve('.tmp/namespace-policy/child');

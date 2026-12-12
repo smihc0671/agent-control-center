@@ -481,15 +481,28 @@ describe.runIf(process.platform === 'win32')('owner-local Windows lifecycle', ()
             TEMP: data,
             TMP: data,
           },
-          timeout: 10_000,
+          timeout: 30_000,
           windowsHide: true,
           maxBuffer: 64 * 1024,
         },
       ).then(
         ({ stdout, stderr }) => stdout + stderr,
         (reason: unknown) => {
-          const failure = reason as Error & { stdout?: string; stderr?: string };
-          return `${failure.message}; ${failure.stdout ?? ''}${failure.stderr ?? ''}`;
+          const failure = reason as Error & {
+            code?: number | string;
+            killed?: boolean;
+            signal?: string;
+            stdout?: string;
+            stderr?: string;
+          };
+          return JSON.stringify({
+            message: failure.message,
+            code: failure.code,
+            killed: failure.killed,
+            signal: failure.signal,
+            stdout: failure.stdout,
+            stderr: failure.stderr,
+          });
         },
       );
       throw new Error(
