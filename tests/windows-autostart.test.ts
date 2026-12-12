@@ -194,6 +194,8 @@ describe.runIf(enabled)('Windows manual backend autostart', () => {
           String.raw`C:\missing-project`,
           '-PublicOrigin',
           'https://acc-test.tail000000.ts.net',
+          '-DataDirectory',
+          path.resolve('.tmp'),
           '-StartupWaitSeconds',
           '0',
         ]);

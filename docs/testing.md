@@ -138,6 +138,14 @@ the full hosted-runner CI gate. Existing screenshots and application sources are
 byte-identical to the initial portfolio release; no browser/device acceptance
 was repeated for this CI repair.
 
+The first corrective hosted run passed formatting through typecheck, then exposed
+runner-only test prerequisites. CI now starts commands in Windows PowerShell 5.1
+so child native fixtures do not inherit PowerShell 7's incompatible module search
+path. Fixtures select an existing disk path, canonicalize their temporary
+credential path and explicitly supply the launcher's documented Node installation
+and disposable data path. These changes retain the original assertions and the
+production alias, deployment, ACL and lifecycle checks.
+
 Final deployed Windows lifecycle/task/profile behavior, real iPhone end-to-end
 controls, the ten-minute deployed idle budget and unattended activation remain
 open. Repository tests and demo screenshots do not close those gates.

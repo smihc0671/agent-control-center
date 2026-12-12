@@ -12,6 +12,11 @@ jobs:
   quality:
     runs-on: windows-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        # Native fixtures explicitly target Windows PowerShell 5.1. Starting
+        # there also prevents inheriting PowerShell 7's incompatible module path.
+        shell: powershell
     env:
       CI: true
     steps:
@@ -33,6 +38,9 @@ jobs:
           git ls-files --eol
           node --version
           npm --version
+          $PSVersionTable.PSVersion
+          Get-Command Get-Acl, Set-Acl | Format-Table Name, Source
+          & "$env:ProgramFiles\nodejs\node.exe" --version
 
       - name: Install locked dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund

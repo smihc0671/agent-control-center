@@ -339,6 +339,12 @@ describe.runIf(process.platform === 'win32')('owner-local Windows lifecycle', ()
     await writeFile(password, 'isolated-fixture-password-1234');
     const port = await availablePort();
     const started = Date.now();
+    // The standalone isolated launcher uses this explicit installation, which
+    // need not be the setup-node/toolcache executable running Vitest.
+    const launcherNode = path.join(
+      process.env['ProgramFiles'] ?? 'C:\\Program Files',
+      'nodejs/node.exe',
+    );
     const launcherArguments = [
       path.join(root, 'Start-AccManual.ps1'),
       '-IsolatedTest',
@@ -349,7 +355,7 @@ describe.runIf(process.platform === 'win32')('owner-local Windows lifecycle', ()
       '-PublicOrigin',
       'https://acc-fixture.test.ts.net',
       '-OpenCodeExecutable',
-      process.execPath,
+      launcherNode,
       '-DataDirectory',
       data,
       '-Port',

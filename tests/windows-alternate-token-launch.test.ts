@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -183,7 +183,9 @@ describe.runIf(process.platform === 'win32')('alternate-token Windows Job launch
 });
 
 async function launchInput() {
-  fixtureRoot = await mkdtemp(path.join(os.tmpdir(), 'acc-worker-launch-'));
+  // Hosted Windows TEMP can use an 8.3 alias. Supply an ordinary canonical
+  // fixture path without relaxing the production credential alias refusal.
+  fixtureRoot = await realpath(await mkdtemp(path.join(os.tmpdir(), 'acc-worker-launch-')));
   const credentialFilePath = path.join(fixtureRoot, 'worker-credential.dpapi');
   await writeFile(credentialFilePath, Buffer.alloc(32, 7));
   return {

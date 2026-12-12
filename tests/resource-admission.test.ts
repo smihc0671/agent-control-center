@@ -51,7 +51,7 @@ describe('ResourceAdmission', () => {
 
 describe('WindowsResourceSampler', () => {
   it('returns bounded RAM/disk samples and warms CPU over two samples', async () => {
-    const sampler = new WindowsResourceSampler('F:\\');
+    const sampler = new WindowsResourceSampler(process.cwd());
     const first = await sampler.sample();
     const second = await sampler.sample();
     expect(first.ramPercent).toBeGreaterThanOrEqual(0);
