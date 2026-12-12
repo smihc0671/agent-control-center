@@ -337,6 +337,11 @@ describe.runIf(process.platform === 'win32')('owner-local Windows lifecycle', ()
     await mkdir(data);
     await mkdir(project);
     await writeFile(password, 'isolated-fixture-password-1234');
+    // Elevated hosted accounts can create files owned by Administrators. Set
+    // the required owner only on these freshly created disposable fixture paths.
+    await command(
+      `$sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value;foreach($p in @(${[directory, data, project, password].map(ps).join(',')})){$a=Get-Acl -LiteralPath $p;$a.SetOwner([Security.Principal.SecurityIdentifier]::new($sid));Set-Acl -LiteralPath $p -AclObject $a}`,
+    );
     const port = await availablePort();
     const started = Date.now();
     // The standalone isolated launcher uses this explicit installation, which

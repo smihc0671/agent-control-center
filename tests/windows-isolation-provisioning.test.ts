@@ -209,15 +209,26 @@ describe.runIf(enabled)('Windows isolation provisioning safety', () => {
     const repository = path.join(fixtureRoot, 'repository');
     const repositoryTemp = path.join(repository, '.tmp');
     const sourceRoot = path.join(fixtureRoot, 'sources');
+    // A new owner-private profile child avoids assumptions about image-owned
+    // AppData directories without changing an existing profile directory's ACL.
+    const profileFixture = await mkdtemp(path.join(os.homedir(), 'ACC-Plan-Fixture-'));
     const backupParent = path.join(
-      os.homedir(),
-      'AppData',
-      'Local',
+      profileFixture,
       `ACC-Plan-Test-${randomUUID().replaceAll('-', '')}`,
     );
     const backupRoot = path.join(backupParent, 'R4IsolationAclBackup');
 
     try {
+      await execFileAsync(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          `$sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value;$a=[Security.AccessControl.DirectorySecurity]::new();$a.SetOwner([Security.Principal.SecurityIdentifier]::new($sid));$a.SetAccessRuleProtection($true,$false);foreach($s in @($sid,'S-1-5-18','S-1-5-32-544')){$a.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new([Security.Principal.SecurityIdentifier]::new($s),'FullControl','ContainerInherit,ObjectInherit','None','Allow'))};Set-Acl -LiteralPath '${profileFixture.replaceAll("'", "''")}' -AclObject $a`,
+        ],
+        { timeout: 30_000, windowsHide: true, maxBuffer: 64 * 1024 },
+      );
       await mkdir(repositoryTemp, { recursive: true });
       await mkdir(sourceRoot);
       const sources = [
@@ -285,6 +296,7 @@ describe.runIf(enabled)('Windows isolation provisioning safety', () => {
       }
       await expect(lstat(backupParent)).rejects.toMatchObject({ code: 'ENOENT' });
     } finally {
+      await rm(profileFixture, { recursive: true, force: true });
       await rm(fixtureRoot, { recursive: true, force: true });
     }
   }, 40_000);

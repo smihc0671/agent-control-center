@@ -17,8 +17,10 @@ jobs:
         # Native fixtures explicitly target Windows PowerShell 5.1. Starting
         # there also prevents inheriting PowerShell 7's incompatible module path.
         shell: powershell
+        working-directory: ${{ env.ACC_CI_WORKSPACE }}
     env:
       CI: true
+      ACC_CI_WORKSPACE: ${{ github.workspace }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,6 +32,9 @@ jobs:
         with:
           node-version: 24.19.0
           cache: npm
+
+      - name: Prepare owner-private disposable Windows workspace
+        run: .github/scripts/prepare-windows-workspace.ps1
 
       - name: Report checkout and toolchain
         run: |

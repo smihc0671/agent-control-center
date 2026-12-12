@@ -146,6 +146,18 @@ credential path and explicitly supply the launcher's documented Node installatio
 and disposable data path. These changes retain the original assertions and the
 production alias, deployment, ACL and lifecycle checks.
 
+Native hosted tests additionally require an owner-controlled NTFS namespace. The
+workflow creates a new private workspace directly below the system drive and
+clones the exact CI commit there; it does not repair the image's existing
+checkout/profile ancestors. The isolated launcher and provisioning-plan fixtures
+set ownership/ACLs only on their own newly created disposable paths. All original
+ACL assertions remain enabled. This hosted setup is not run during the locally
+restricted test command and is not deployed-environment acceptance.
+The hosted setup also aligns the conventional native-launcher Node executable
+with the checksum-identical setup-node 24.19.0 executable, so that composition
+fixture does not silently use the image's preinstalled Node 22. No Node binary is
+committed, no service is operated, and existing runner-directory ACLs are retained.
+
 Final deployed Windows lifecycle/task/profile behavior, real iPhone end-to-end
 controls, the ten-minute deployed idle budget and unattended activation remain
 open. Repository tests and demo screenshots do not close those gates.
