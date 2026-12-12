@@ -172,6 +172,19 @@ After that follow-up, a new `core.autocrlf=true` checkout passed the full docume
 local sequence again: **761 passed / 7 opt-in skipped**, **5 demo tests passed**,
 and **0 audit vulnerabilities**, with the same five local native-file exclusions.
 
+Cold hosted profiles also exposed runtime C# compiler latency in the identity
+helper. It now defines the same four read-only Win32 P/Invokes in memory, without
+starting a compiler or writing a temporary assembly. Access/share flags, final
+reparse-point handling, unsigned identity fields, handle cleanup and the
+10-second subprocess deadline are retained. The old and new helpers returned
+byte-identical identity records for a directory, file, volume root and temporary
+directory, plus a final junction retaining its reparse attribute. Both helpers
+also refuse a missing path. A regression test blocks `Add-Type` and still requires native identity
+to succeed; all path-containment negative tests remain enabled.
+Fresh local validation after this change passed every documented gate again:
+**762 passed / 7 opt-in skipped**, **5 demo tests passed**, **0 vulnerabilities**;
+the five locally unauthorized native-operation files were still excluded.
+
 Final deployed Windows lifecycle/task/profile behavior, real iPhone end-to-end
 controls, the ten-minute deployed idle budget and unattended activation remain
 open. Repository tests and demo screenshots do not close those gates.

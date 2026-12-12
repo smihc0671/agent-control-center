@@ -103,6 +103,29 @@ describe('Windows path containment', () => {
     }
   }, 30_000);
 
+  it('establishes native identity without runtime C# compilation', async () => {
+    const systemRoot = process.env['SystemRoot'];
+    if (systemRoot === undefined) throw new Error('SystemRoot is unavailable.');
+    const executable = path.join(systemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe');
+    const script = path.resolve('packages/platform-windows/scripts/path-identity.ps1');
+    const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
+    const result = await execFileAsync(
+      executable,
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        `function Add-Type { throw 'runtime_compilation_is_unavailable' }; & ${quote(script)} -LiteralPath ${quote(child)}`,
+      ],
+      { timeout: 10_000, windowsHide: true, maxBuffer: 64 * 1024 },
+    );
+    const fields = result.stdout.trim().split('|');
+    expect(result.stderr).toBe('');
+    expect(fields).toHaveLength(5);
+    expect(fields[0]).toBe(`\\\\?\\${child}`);
+    expect(fields.slice(1).every((field) => /^\d+$/u.test(field))).toBe(true);
+  }, 15_000);
+
   it('rejects sibling-prefix, traversal, UNC, and device paths', async () => {
     await expect(authorizeExistingPath(root, sibling)).rejects.toThrow(/outside/u);
     await expect(authorizeExistingPath(root, path.resolve(root, '..'))).rejects.toThrow(/outside/u);

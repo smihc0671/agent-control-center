@@ -5,74 +5,58 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$source = @'
-using System;
-using System.ComponentModel;
-using System.Runtime.InteropServices;
-using System.Text;
+# Define only the four read-only identity P/Invokes in memory. Unlike Add-Type,
+# this does not start a C# compiler or create a temporary assembly on each query.
+$assemblyName = [Reflection.AssemblyName]::new('AccPathIdentity')
+$assembly = [AppDomain]::CurrentDomain.DefineDynamicAssembly(
+    $assemblyName, [Reflection.Emit.AssemblyBuilderAccess]::Run
+)
+$module = $assembly.DefineDynamicModule('AccPathIdentity')
+$builder = $module.DefineType('AccPathIdentity', [Reflection.TypeAttributes]::Public)
+$attributes = [Reflection.MethodAttributes]::Public -bor
+    [Reflection.MethodAttributes]::Static -bor [Reflection.MethodAttributes]::PinvokeImpl
 
-public static class PathIdentity
-{
-    private const uint FILE_READ_ATTRIBUTES = 0x80;
-    private const uint FILE_SHARE_READ = 0x1;
-    private const uint FILE_SHARE_WRITE = 0x2;
-    private const uint FILE_SHARE_DELETE = 0x4;
-    private const uint OPEN_EXISTING = 3;
-    private const uint FILE_FLAG_BACKUP_SEMANTICS = 0x02000000;
-    private const uint FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000;
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct BY_HANDLE_FILE_INFORMATION
-    {
-        public uint FileAttributes;
-        public System.Runtime.InteropServices.ComTypes.FILETIME CreationTime;
-        public System.Runtime.InteropServices.ComTypes.FILETIME LastAccessTime;
-        public System.Runtime.InteropServices.ComTypes.FILETIME LastWriteTime;
-        public uint VolumeSerialNumber;
-        public uint FileSizeHigh;
-        public uint FileSizeLow;
-        public uint NumberOfLinks;
-        public uint FileIndexHigh;
-        public uint FileIndexLow;
-    }
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern IntPtr CreateFileW(string fileName, uint desiredAccess, uint shareMode,
-        IntPtr securityAttributes, uint creationDisposition, uint flagsAndAttributes, IntPtr templateFile);
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern uint GetFinalPathNameByHandleW(IntPtr file, StringBuilder filePath,
-        uint filePathSize, uint flags);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool GetFileInformationByHandle(IntPtr file, out BY_HANDLE_FILE_INFORMATION info);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool CloseHandle(IntPtr handle);
-
-    public static string Inspect(string path)
-    {
-        IntPtr invalid = new IntPtr(-1);
-        IntPtr handle = CreateFileW(path, FILE_READ_ATTRIBUTES,
-            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, IntPtr.Zero, OPEN_EXISTING,
-            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, IntPtr.Zero);
-        if (handle == invalid) throw new Win32Exception(Marshal.GetLastWin32Error(), "CreateFileW failed");
-        try
-        {
-            StringBuilder buffer = new StringBuilder(32768);
-            uint length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Capacity, 0);
-            if (length == 0 || length >= buffer.Capacity)
-                throw new Win32Exception(Marshal.GetLastWin32Error(), "GetFinalPathNameByHandleW failed");
-            BY_HANDLE_FILE_INFORMATION info;
-            if (!GetFileInformationByHandle(handle, out info))
-                throw new Win32Exception(Marshal.GetLastWin32Error(), "GetFileInformationByHandle failed");
-            return String.Format("{0}|{1}|{2}|{3}|{4}", buffer.ToString(), info.VolumeSerialNumber,
-                info.FileIndexHigh, info.FileIndexLow, info.FileAttributes);
-        }
-        finally { CloseHandle(handle); }
-    }
+foreach ($definition in @(
+    @{ Name = 'CreateFileW'; Return = [IntPtr]; Parameters = [Type[]]@([string], [uint32], [uint32], [IntPtr], [uint32], [uint32], [IntPtr]) },
+    @{ Name = 'GetFinalPathNameByHandleW'; Return = [uint32]; Parameters = [Type[]]@([IntPtr], [Text.StringBuilder], [uint32], [uint32]) },
+    @{ Name = 'GetFileInformationByHandle'; Return = [int]; Parameters = [Type[]]@([IntPtr], [IntPtr]) },
+    @{ Name = 'CloseHandle'; Return = [int]; Parameters = [Type[]]@([IntPtr]) }
+)) {
+    $method = $builder.DefinePInvokeMethod(
+        $definition.Name, 'kernel32.dll', $attributes, [Reflection.CallingConventions]::Standard,
+        $definition.Return, $definition.Parameters, [Runtime.InteropServices.CallingConvention]::Winapi,
+        [Runtime.InteropServices.CharSet]::Unicode
+    )
+    $method.SetImplementationFlags([Reflection.MethodImplAttributes]::PreserveSig)
 }
-'@
+$native = $builder.CreateType()
 
-Add-Type -TypeDefinition $source -Language CSharp
-[PathIdentity]::Inspect([System.IO.Path]::GetFullPath($LiteralPath))
+# FILE_READ_ATTRIBUTES; share READ|WRITE|DELETE; OPEN_EXISTING;
+# FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT. Never follow a final
+# reparse point or request write/delete access while establishing identity.
+$handle = $native::CreateFileW(
+    [IO.Path]::GetFullPath($LiteralPath), 0x80, 0x7, [IntPtr]::Zero, 3, 0x02200000, [IntPtr]::Zero
+)
+if ($handle -eq [IntPtr]::new(-1)) { throw [IO.IOException]::new('CreateFileW failed') }
+$information = [IntPtr]::Zero
+try {
+    $buffer = [Text.StringBuilder]::new(32768)
+    $length = $native::GetFinalPathNameByHandleW($handle, $buffer, [uint32]$buffer.Capacity, 0)
+    if ($length -eq 0 -or $length -ge $buffer.Capacity) {
+        throw [IO.IOException]::new('GetFinalPathNameByHandleW failed')
+    }
+    # BY_HANDLE_FILE_INFORMATION is 52 bytes on both Win32 and Win64. Read its
+    # fixed-width DWORD fields as unsigned values, including high-bit file IDs.
+    $information = [Runtime.InteropServices.Marshal]::AllocHGlobal(52)
+    if ($native::GetFileInformationByHandle($handle, $information) -eq 0) {
+        throw [IO.IOException]::new('GetFileInformationByHandle failed')
+    }
+    $bytes = [byte[]]::new(52)
+    [Runtime.InteropServices.Marshal]::Copy($information, $bytes, 0, $bytes.Length)
+    '{0}|{1}|{2}|{3}|{4}' -f $buffer.ToString(),
+        [BitConverter]::ToUInt32($bytes, 28), [BitConverter]::ToUInt32($bytes, 44),
+        [BitConverter]::ToUInt32($bytes, 48), [BitConverter]::ToUInt32($bytes, 0)
+} finally {
+    if ($information -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::FreeHGlobal($information) }
+    [void]$native::CloseHandle($handle)
+}
