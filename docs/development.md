@@ -42,4 +42,10 @@ The included demo is synthetic by construction.
 
 ## Contribution workflow
 
+The repository's `.gitattributes` keeps normal text files LF in both Git blobs and
+working trees, including Windows checkouts with `core.autocrlf=true`. Prettier's
+`endOfLine: 'lf'` enforces the same policy. PNG screenshots are explicitly binary.
+The reviewed PowerShell and C# sources also use LF; no tracked file requires CRLF
+or encoding conversion. No global Git configuration change is needed.
+
 Keep agent-specific behavior in its adapter and third-party-specific behavior in its integration package. New runtime behavior needs contract validation, authorization, explicit failure behavior and relevant negative tests. Follow the reviewed public snapshot's quality gates. Private operational work is synchronized through reviewed allowlist exports, not branch merges from private history.

@@ -1,5 +1,7 @@
 # Agent Control Center
 
+[![CI](https://github.com/smihc0671/agent-control-center/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/smihc0671/agent-control-center/actions/workflows/ci.yml)
+
 **A Windows-first control plane for AI coding agents, with a mobile-friendly React interface and explicit human control.**
 
 Agent Control Center brings project registration, managed OpenCode sessions, structured activity, permission decisions and host monitoring into one authenticated application. It is designed for checking and controlling coding work from a phone without exposing a remote terminal.

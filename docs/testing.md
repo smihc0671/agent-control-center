@@ -51,18 +51,43 @@ npm run build
 npm run typecheck
 npm test
 npm run demo:test
+npm audit
 ```
 
 Build precedes typecheck/tests because workspace package exports reference built
 declarations. The candidate adds the missing server→adapter project reference so
-a clean first build works without pre-existing artifacts.
+a clean first build works without pre-existing artifacts. Core→contracts,
+adapter→contracts/core and platform→core project references also let typed lint
+resolve workspace sources before the first build; generated declarations must
+not be a hidden prerequisite for the earlier lint gate.
+Vitest's global setup creates the ignored `.tmp/` parent before any fixture opens
+its disposable SQLite database or temporary directory. A fresh checkout must not
+depend on a leftover local test directory.
 
 Native fixtures create disposable files and owned processes. Review prerequisites
 before running the full suite; do not enable live integration flags indiscriminately.
 No real model/provider is necessary for the mocked API/UI tests. The Windows CI
 workflow uses read-only repository permissions, pinned checkout/setup actions,
 scripts-disabled locked installation and no deployment or artifact upload.
-Remote CI has not been run.
+The full suite remains enabled on GitHub's disposable hosted Windows runner;
+the five-file local exclusion above is not applied to CI. Local authorization
+does not cover those lifecycle, ACL and task-operation tests.
+
+### Reproducible checkout formatting
+
+The first GitHub Actions run stopped at formatting: its Windows checkout converted
+LF text blobs to CRLF, while Prettier required LF. A fresh Windows checkout with
+`core.autocrlf=true`, Node 24.19.0, npm 11.17.0 and locked Prettier 3.9.8 reproduced
+all 350 failures. Checking that same checkout with only `--end-of-line crlf`
+overridden passed, isolating the cause to line endings rather than source layout
+or dependency drift.
+
+Repository attributes now enforce LF text checkouts independently of a user's
+Git default; binary screenshots are exempt. Existing source blobs were already
+LF, so this repair requires no application-code reformat. The workflow reports
+Git's effective checkout policy, file line endings and Node/npm versions before
+running the unchanged quality gates. Both pinned setup actions use the Node 24
+action runtime, separately from the application's pinned Node version.
 
 ## Release preparation checks — 2026-12-07
 
@@ -99,6 +124,19 @@ modified or stopped. The earlier five passing demo-server safety tests remain
 the evidence for the unchanged demo; a new successful rerun is not claimed.
 
 ## Remaining checks and acceptance
+
+### CI repair validation — 2026-12-12
+
+A new disposable Windows checkout with `core.autocrlf=true`, Node **24.19.0** and
+npm **11.17.0** passed the quality commands above in order, using the exact scoped
+local test command documented earlier. Results: locked installation, formatting,
+all seven workspace boundaries, strict lint, build and typecheck passed;
+**760 tests passed / 7 opt-in skipped**, followed by **5 demo tests passed** and
+**0 dependency vulnerabilities**. No existing test assertion was changed.
+The five native-operation test files remain unexecuted locally and enabled in
+the full hosted-runner CI gate. Existing screenshots and application sources are
+byte-identical to the initial portfolio release; no browser/device acceptance
+was repeated for this CI repair.
 
 Final deployed Windows lifecycle/task/profile behavior, real iPhone end-to-end
 controls, the ten-minute deployed idle budget and unattended activation remain

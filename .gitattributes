@@ -1,0 +1,5 @@
+# Keep text blobs and checkouts consistent with Prettier on every platform.
+* text=auto eol=lf
+
+# Screenshots are binary: never apply text or line-ending conversion.
+*.png binary
